@@ -1,5 +1,3 @@
--- Post attachments and upload lifecycle for presigned S3 flows
-
 ALTER TABLE media_files
   ADD COLUMN IF NOT EXISTS upload_status VARCHAR(20) NOT NULL DEFAULT 'ready',
   ADD COLUMN IF NOT EXISTS s3_upload_id TEXT;

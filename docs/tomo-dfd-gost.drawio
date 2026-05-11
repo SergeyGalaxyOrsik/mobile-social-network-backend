@@ -1,0 +1,137 @@
+<mxfile host="app.diagrams.net" modified="2026-05-10T00:00:00.000Z" agent="tomo-backend" version="22.1.0" type="device">
+  <diagram id="dfd-tomo-gost" name="СПД ИС «tomo» — регистрация и создание поста">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Левая колонка: клиент -->
+        <mxCell id="n1" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fontSize=11;" value="1. Схема потоков данных&#xa;информационной системы&#xa;«социальная сеть tomo»&#xa;(регистрация и создание поста)" vertex="1">
+          <mxGeometry x="60" y="40" width="260" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n2" parent="1" style="shape=manualInput;whiteSpace=wrap;html=1;backgroundOutline=1;size=26;fontSize=11;" value="2. Ручной ввод пользователя" vertex="1">
+          <mxGeometry x="80" y="140" width="220" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n3" parent="1" style="shape=tape;whiteSpace=wrap;html=1;fontSize=11;" value="3. Экран формы&#xa;(регистрация / создание поста)" vertex="1">
+          <mxGeometry x="75" y="218" width="230" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" value="4. Валидация формы на стороне клиента (zod)" vertex="1">
+          <mxGeometry x="70" y="302" width="240" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" value="5. HTTP-клиент axios&#xa;(перехватчики, refresh JWT)" vertex="1">
+          <mxGeometry x="70" y="374" width="240" height="48" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n6" parent="1" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;size=0.14;fontSize=11;" value="6. ValidationPipe и JwtAuthGuard" vertex="1">
+          <mxGeometry x="70" y="446" width="240" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="connA_left" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fontStyle=1;fontSize=12;" value="A" vertex="1">
+          <mxGeometry x="340" y="452" width="36" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n7" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fontSize=11;" value="7. Локальное хранилище&#xa;SecureStore (JWT), AsyncStorage (кэш)" vertex="1">
+          <mxGeometry x="75" y="528" width="230" height="72" as="geometry"/>
+        </mxCell>
+
+        <!-- Правая колонка: сервер -->
+        <mxCell id="connA_right" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fontStyle=1;fontSize=12;" value="A" vertex="1">
+          <mxGeometry x="402" y="452" width="36" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n8" parent="1" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;size=0.14;fontSize=11;" value="8. Бизнес-сервисы NestJS&#xa;PostsService, UserService, AuthService, MediaService" vertex="1">
+          <mxGeometry x="470" y="430" width="280" height="52" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n9" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fontSize=11;" value="9. PostgreSQL&#xa;(users, profiles, posts, reactions, reports, …)" vertex="1">
+          <mxGeometry x="495" y="260" width="230" height="76" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n10" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fontSize=11;" value="10. Объектное хранилище MinIO&#xa;(S3 API, медиафайлы постов)" vertex="1">
+          <mxGeometry x="495" y="576" width="230" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" value="11. Формирование ответа&#xa;(plainToInstance, DTO)" vertex="1">
+          <mxGeometry x="820" y="436" width="220" height="48" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n12" parent="1" style="shape=tape;whiteSpace=wrap;html=1;fontSize=11;" value="12. Экран формы&#xa;(регистрация / создание поста)" vertex="1">
+          <mxGeometry x="815" y="528" width="230" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n13" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fontSize=11;" value="13. Выход" vertex="1">
+          <mxGeometry x="865" y="618" width="130" height="44" as="geometry"/>
+        </mxCell>
+
+        <!-- Связи: основной поток слева -->
+        <mxCell id="e1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n1" target="n2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n2" target="n3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n3" target="n4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- n6 -> connector A (левый) -> connector A (правый) -> n8 -->
+        <mxCell id="e6a" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n6" target="connA_left">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6b" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="connA_left" target="connA_right">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6c" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="connA_right" target="n8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- n6 -> n7 -> n5 (локальное хранилище) -->
+        <mxCell id="e7down" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7back" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="n7" target="n5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="564"/>
+              <mxPoint x="40" y="398"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- n8 <-> n9, n10, n11 двунаправленные -->
+        <mxCell id="eb89" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=classicThin;startFill=1;endArrow=classicThin;endFill=1;" edge="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb810" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=classicThin;startFill=1;endArrow=classicThin;endFill=1;" edge="1" source="n8" target="n10">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="eb811" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=classicThin;startFill=1;endArrow=classicThin;endFill=1;" edge="1" source="n8" target="n11">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- n11 -> n12 -> n13 -->
+        <mxCell id="e1112" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n11" target="n12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1213" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;" edge="1" source="n12" target="n13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Подпись по ГОСТ (пояснение к типам фигур) -->
+        <mxCell id="legend" parent="1" style="text;html=1;fontSize=10;align=left;verticalAlign=top;" value="Условные обозначения по ГОСТ 19.701-90: терминатор — эллипс; ручной ввод — трапеция; экран/документ — параллелограмм «ленты»; процесс — прямоугольник; предопределённый процесс — прямоугольник с вертикальными полосами; база данных — цилиндр; соединитель — круг с буквой." vertex="1">
+          <mxGeometry x="60" y="680" width="980" height="52" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

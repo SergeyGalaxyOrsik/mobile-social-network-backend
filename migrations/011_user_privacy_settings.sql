@@ -1,5 +1,3 @@
--- Настройки UI и приватности (DATABASE.md §1.1): 1:1 с users, 3НФ, значения по умолчанию в БД
-
 CREATE TABLE IF NOT EXISTS user_settings (
   user_id UUID PRIMARY KEY REFERENCES users (user_id) ON DELETE CASCADE,
   theme VARCHAR(32) NOT NULL DEFAULT 'system',

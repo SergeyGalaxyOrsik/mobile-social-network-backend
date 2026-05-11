@@ -1,5 +1,3 @@
--- Direct chat: user blocks (chat disabled both ways), media attachments on messages.
-
 CREATE TABLE IF NOT EXISTS direct_user_blocks (
   blocker_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
   blocked_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

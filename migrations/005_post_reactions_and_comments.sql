@@ -1,5 +1,3 @@
--- Реакции на посты, комментарии и лайки комментариев (DATABASE.md §1.4)
-
 CREATE TABLE IF NOT EXISTS reactions (
   user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
   post_id UUID NOT NULL REFERENCES posts (post_id) ON DELETE CASCADE,

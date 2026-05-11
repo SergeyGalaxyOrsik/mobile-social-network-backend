@@ -30,6 +30,10 @@ describe('PostsRepository', () => {
     pool.connect.mockResolvedValue(client);
     clientQuery
       .mockResolvedValueOnce({} as never)
+      .mockResolvedValueOnce({
+        rows: [{ post_id: row.post_id }],
+        rowCount: 1,
+      })
       .mockResolvedValueOnce({ rows: [row], rowCount: 1 })
       .mockResolvedValueOnce({} as never);
     const result = await repository.create('u1', 'text', 'public');
@@ -41,7 +45,12 @@ describe('PostsRepository', () => {
       expect.stringContaining('create_post'),
       ['u1', 'text', 'public', []],
     );
-    expect(clientQuery).toHaveBeenNthCalledWith(3, 'COMMIT');
+    expect(clientQuery).toHaveBeenNthCalledWith(
+      3,
+      expect.stringContaining('FROM posts'),
+      [row.post_id],
+    );
+    expect(clientQuery).toHaveBeenNthCalledWith(4, 'COMMIT');
     expect(client.release).toHaveBeenCalled();
   });
 

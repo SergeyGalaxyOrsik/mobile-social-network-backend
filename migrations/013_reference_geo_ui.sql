@@ -1,6 +1,3 @@
--- Справочники гео и UI (DATABASE.md §1.9, план фаза 10): themes, languages, countries, cities;
--- user_settings.theme/language → FK; profiles.city_id.
-
 CREATE TABLE IF NOT EXISTS themes (
   theme_id SMALLSERIAL PRIMARY KEY,
   code VARCHAR(32) NOT NULL,

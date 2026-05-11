@@ -1,7 +1,3 @@
--- Phase 12 remainder: direct message delivery/read receipts (DATABASE.md §3, plan §12.5).
--- Notifications, create_post, like→notification, counters, ban_user core already live in
--- migrations/012_phase8_notifications_moderation_routines.sql (and related 012_*).
-
 -- ---------------------------------------------------------------------------
 -- Direct messages: one receipt row per message for the recipient (read cursor)
 -- ---------------------------------------------------------------------------
@@ -70,25 +66,36 @@ CREATE OR REPLACE PROCEDURE ban_user(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-  v_action_id SMALLINT;
+  v_action_type_id SMALLINT;
+  v_ban_id UUID;
 BEGIN
   IF p_moderator_id = p_target_user_id THEN
     RAISE EXCEPTION 'cannot_ban_self';
   END IF;
-  SELECT ma.action_id INTO v_action_id FROM moderation_actions ma WHERE ma.code = 'ban';
-  IF v_action_id IS NULL THEN
-    RAISE EXCEPTION 'moderation_action_ban_missing';
+  SELECT mat.action_type_id INTO v_action_type_id
+  FROM moderation_action_types mat
+  WHERE mat.code = 'user_ban'
+  LIMIT 1;
+  IF v_action_type_id IS NULL THEN
+    RAISE EXCEPTION 'missing_action_type_user_ban';
   END IF;
-  INSERT INTO bans (user_id, moderator_id, reason, ends_at)
-  VALUES (p_target_user_id, p_moderator_id, p_reason, p_ends_at);
-  INSERT INTO moderation_logs (moderator_id, action_id, target_user_id, details)
-  VALUES (
-    p_moderator_id,
-    v_action_id,
-    p_target_user_id,
-    jsonb_build_object('reason', p_reason, 'ends_at', p_ends_at)
-  );
   UPDATE users SET status_id = 2 WHERE user_id = p_target_user_id;
+  INSERT INTO bans (user_id, issued_by, reason_text, ends_at)
+  VALUES (p_target_user_id, p_moderator_id, p_reason, p_ends_at)
+  RETURNING ban_id INTO v_ban_id;
+  INSERT INTO moderation_logs (
+    moderator_id,
+    subject_user_id,
+    report_id,
+    action_type_id,
+    details
+  ) VALUES (
+    p_moderator_id,
+    p_target_user_id,
+    NULL,
+    v_action_type_id,
+    jsonb_build_object('ban_id', v_ban_id, 'ends_at', p_ends_at)
+  );
   DELETE FROM follows f
   WHERE f.follower_id = p_target_user_id OR f.following_id = p_target_user_id;
   DELETE FROM friend_requests frq

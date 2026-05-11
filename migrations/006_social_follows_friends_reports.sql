@@ -1,5 +1,3 @@
--- Social graph: follows, friend requests, friends; user reports; fuzzy search support
-
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS follows (

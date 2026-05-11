@@ -1,7 +1,3 @@
--- Consolidate legacy `direct_user_blocks` into global `blocks`, extend trigger from 012.
--- `reports` / `report_reasons` / migration off `user_reports` live in `012_moderation.sql`.
--- Depends on: 010 (direct_user_blocks), 012_social_user_blocks.sql (blocks + trigger function name).
-
 CREATE TABLE IF NOT EXISTS blocks (
   blocker_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
   blocked_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

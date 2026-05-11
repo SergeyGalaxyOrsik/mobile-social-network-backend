@@ -167,6 +167,8 @@ export class PostsRepository {
   /**
    * Inserts a published row into `posts` with media and hashtag links.
    * Caller owns the transaction on `client` (BEGIN/COMMIT).
+   * Uses two statements: rows written by `create_post` are not visible to a `posts`
+   * scan in the same SQL command (single-statement snapshot).
    */
   public async insertPublishedPostWithMedia(
     client: PoolClient,
@@ -178,54 +180,58 @@ export class PostsRepository {
   ): Promise<PostRow> {
     const tags =
       normalizedHashtagNames.length > 0 ? [...normalizedHashtagNames] : [];
-    const sqlNoMedia = `
-      WITH nid AS (
-        SELECT create_post(
-          $1::uuid,
-          $2::text,
-          $3::text,
-          ARRAY[]::uuid[],
-          COALESCE($4::text[], ARRAY[]::text[]),
-          false
-        ) AS post_id
-      )
-      SELECT p.post_id, p.user_id, p.content, p.visibility, p.post_code, p.created_at, p.updated_at
-      FROM posts p
-      INNER JOIN nid ON nid.post_id = p.post_id
+    const sqlCreateNoMedia = `
+      SELECT create_post(
+        $1::uuid,
+        $2::text,
+        $3::text,
+        ARRAY[]::uuid[],
+        COALESCE($4::text[], ARRAY[]::text[]),
+        false
+      ) AS post_id
     `;
-    const sqlWithMedia = `
-      WITH nid AS (
-        SELECT create_post(
-          $1::uuid,
-          $2::text,
-          $3::text,
-          $4::uuid[],
-          COALESCE($5::text[], ARRAY[]::text[]),
-          false
-        ) AS post_id
-      )
-      SELECT p.post_id, p.user_id, p.content, p.visibility, p.post_code, p.created_at, p.updated_at
-      FROM posts p
-      INNER JOIN nid ON nid.post_id = p.post_id
+    const sqlCreateWithMedia = `
+      SELECT create_post(
+        $1::uuid,
+        $2::text,
+        $3::text,
+        $4::uuid[],
+        COALESCE($5::text[], ARRAY[]::text[]),
+        false
+      ) AS post_id
     `;
-    const result =
+    const sqlSelectPost = `
+      SELECT post_id, user_id, content, visibility, post_code, created_at, updated_at
+      FROM posts
+      WHERE post_id = $1::uuid
+    `;
+    const created =
       mediaIds.length === 0
-        ? await client.query<PostRow>(sqlNoMedia, [
+        ? await client.query<{ post_id: string }>(sqlCreateNoMedia, [
             userId,
             content,
             visibility,
             tags,
           ])
-        : await client.query<PostRow>(sqlWithMedia, [
+        : await client.query<{ post_id: string }>(sqlCreateWithMedia, [
             userId,
             content,
             visibility,
             [...mediaIds],
             tags,
           ]);
-    const post = result.rows[0];
+    const postId = created.rows[0]?.post_id;
+    if (!postId) {
+      throw new Error(
+        'insertPublishedPostWithMedia: create_post returned no post_id',
+      );
+    }
+    const rowResult = await client.query<PostRow>(sqlSelectPost, [postId]);
+    const post = rowResult.rows[0];
     if (!post) {
-      throw new Error('insertPublishedPostWithMedia: create_post returned no row');
+      throw new Error(
+        'insertPublishedPostWithMedia: post row missing after create_post',
+      );
     }
     return post;
   }

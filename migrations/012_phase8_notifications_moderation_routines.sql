@@ -24,74 +24,9 @@ COMMENT ON COLUMN posts.comments_count IS 'Total comments; maintained by trigger
 COMMENT ON COLUMN posts.view_count IS 'Opaque view counter for ranking; app or future content_views populates.';
 
 -- ---------------------------------------------------------------------------
--- Notification catalog and inbox (phase 6 dependency; required for 8.3 / 8.7)
+-- Notifications: canonical tables live in `012_notifications.sql` (type_code, title/body, payload).
+-- This file only defines `send_notification`, triggers, and `create_post` fan-out against that schema.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS notification_types (
-  notification_type_id SMALLSERIAL PRIMARY KEY,
-  code VARCHAR(40) NOT NULL,
-
-  CONSTRAINT uq_notification_types_code UNIQUE (code)
-);
-
-INSERT INTO notification_types (code) VALUES
-  ('post_like'),
-  ('post_comment'),
-  ('new_post')
-ON CONFLICT (code) DO NOTHING;
-
-CREATE TABLE IF NOT EXISTS notifications (
-  notification_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  recipient_user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
-  actor_user_id UUID REFERENCES users (user_id) ON DELETE SET NULL,
-  notification_type_id SMALLINT NOT NULL REFERENCES notification_types (notification_type_id),
-  post_id UUID REFERENCES posts (post_id) ON DELETE CASCADE,
-  comment_id UUID REFERENCES comments (comment_id) ON DELETE SET NULL,
-  payload JSONB NOT NULL DEFAULT '{}'::JSONB,
-  read_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_notifications_recipient_created
-  ON notifications (recipient_user_id, created_at DESC);
-
--- ---------------------------------------------------------------------------
--- Moderation (phase 7 minimal slice for ban_user procedure)
--- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS moderation_actions (
-  action_id SMALLSERIAL PRIMARY KEY,
-  code VARCHAR(40) NOT NULL,
-
-  CONSTRAINT uq_moderation_actions_code UNIQUE (code)
-);
-
-INSERT INTO moderation_actions (code) VALUES
-  ('warn'),
-  ('delete_content'),
-  ('ban')
-ON CONFLICT (code) DO NOTHING;
-
-CREATE TABLE IF NOT EXISTS moderation_logs (
-  log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  moderator_id UUID NOT NULL REFERENCES users (user_id) ON DELETE RESTRICT,
-  action_id SMALLINT NOT NULL REFERENCES moderation_actions (action_id),
-  target_user_id UUID REFERENCES users (user_id) ON DELETE SET NULL,
-  details JSONB NOT NULL DEFAULT '{}'::JSONB,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_moderation_logs_target_created
-  ON moderation_logs (target_user_id, created_at DESC);
-
-CREATE TABLE IF NOT EXISTS bans (
-  ban_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
-  moderator_id UUID NOT NULL REFERENCES users (user_id) ON DELETE RESTRICT,
-  reason TEXT NOT NULL,
-  ends_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_bans_user_created ON bans (user_id, created_at DESC);
 
 -- ---------------------------------------------------------------------------
 -- 8.1 Self-follow: single source of truth is chk_follows_no_self on follows (no extra trigger).
@@ -161,7 +96,7 @@ CREATE TRIGGER trg_comments_count
 CREATE OR REPLACE FUNCTION send_notification(
   p_recipient_user_id UUID,
   p_actor_user_id UUID,
-  p_type_code VARCHAR(40),
+  p_type_code VARCHAR(64),
   p_post_id UUID DEFAULT NULL,
   p_comment_id UUID DEFAULT NULL,
   p_payload JSONB DEFAULT '{}'::JSONB
@@ -170,29 +105,34 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   v_type_id SMALLINT;
+  v_title TEXT;
   v_id UUID;
+  v_merged JSONB;
 BEGIN
-  SELECT nt.notification_type_id INTO v_type_id
+  SELECT nt.notification_type_id, nt.description
+  INTO v_type_id, v_title
   FROM notification_types nt
-  WHERE nt.code = p_type_code;
+  WHERE nt.type_code = p_type_code;
   IF v_type_id IS NULL THEN
     RAISE EXCEPTION 'unknown_notification_type: %', p_type_code;
   END IF;
+  v_merged := p_payload
+    || jsonb_strip_nulls(jsonb_build_object('post_id', p_post_id, 'comment_id', p_comment_id));
   INSERT INTO notifications (
-    recipient_user_id,
+    user_id,
     actor_user_id,
     notification_type_id,
-    post_id,
-    comment_id,
+    title,
+    body,
     payload
   )
   VALUES (
     p_recipient_user_id,
     p_actor_user_id,
     v_type_id,
-    p_post_id,
-    p_comment_id,
-    p_payload
+    v_title,
+    '',
+    v_merged
   )
   RETURNING notification_id INTO v_id;
   RETURN v_id;
@@ -219,7 +159,7 @@ BEGIN
   PERFORM send_notification(
     v_author,
     NEW.user_id,
-    'post_like',
+    'post_reaction',
     NEW.post_id,
     NULL,
     jsonb_build_object('post_id', NEW.post_id, 'reaction_type', NEW.reaction_type)
@@ -320,20 +260,22 @@ BEGIN
   END LOOP;
   IF p_notify_followers THEN
     INSERT INTO notifications (
-      recipient_user_id,
+      user_id,
       actor_user_id,
       notification_type_id,
-      post_id,
+      title,
+      body,
       payload
     )
     SELECT
       f.follower_id,
       p_user_id,
       nt.notification_type_id,
-      v_post_id,
+      nt.description,
+      '',
       jsonb_build_object('post_id', v_post_id)
     FROM follows f
-    INNER JOIN notification_types nt ON nt.code = 'new_post'
+    INNER JOIN notification_types nt ON nt.type_code = 'friend_new_post'
     WHERE f.following_id = p_user_id
       AND f.follower_id <> p_user_id;
   END IF;
@@ -342,8 +284,13 @@ END;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 8.6 ban_user — log + ban row + suspend + strip follows (content policy stays app-specific)
+-- 8.6 ban_user — PROCEDURE matches NestJS `CALL ban_user(moderator, target, reason, ends_at)`.
+-- Replaces FUNCTION from `012_moderation.sql` (same-arg FUNCTION cannot coexist with PROCEDURE).
+-- Extended friend-graph cleanup lives in `013_phase12_business_processes.sql`.
 -- ---------------------------------------------------------------------------
+-- DROP ROUTINE removes either the legacy FUNCTION or an existing PROCEDURE (re-runs / PG 17).
+DROP ROUTINE IF EXISTS ban_user(UUID, UUID, TEXT, TIMESTAMPTZ);
+
 CREATE OR REPLACE PROCEDURE ban_user(
   p_moderator_id UUID,
   p_target_user_id UUID,
@@ -353,25 +300,36 @@ CREATE OR REPLACE PROCEDURE ban_user(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-  v_action_id SMALLINT;
+  v_action_type_id SMALLINT;
+  v_ban_id UUID;
 BEGIN
   IF p_moderator_id = p_target_user_id THEN
     RAISE EXCEPTION 'cannot_ban_self';
   END IF;
-  SELECT ma.action_id INTO v_action_id FROM moderation_actions ma WHERE ma.code = 'ban';
-  IF v_action_id IS NULL THEN
-    RAISE EXCEPTION 'moderation_action_ban_missing';
+  SELECT mat.action_type_id INTO v_action_type_id
+  FROM moderation_action_types mat
+  WHERE mat.code = 'user_ban'
+  LIMIT 1;
+  IF v_action_type_id IS NULL THEN
+    RAISE EXCEPTION 'missing_action_type_user_ban';
   END IF;
-  INSERT INTO bans (user_id, moderator_id, reason, ends_at)
-  VALUES (p_target_user_id, p_moderator_id, p_reason, p_ends_at);
-  INSERT INTO moderation_logs (moderator_id, action_id, target_user_id, details)
-  VALUES (
-    p_moderator_id,
-    v_action_id,
-    p_target_user_id,
-    jsonb_build_object('reason', p_reason, 'ends_at', p_ends_at)
-  );
   UPDATE users SET status_id = 2 WHERE user_id = p_target_user_id;
+  INSERT INTO bans (user_id, issued_by, reason_text, ends_at)
+  VALUES (p_target_user_id, p_moderator_id, p_reason, p_ends_at)
+  RETURNING ban_id INTO v_ban_id;
+  INSERT INTO moderation_logs (
+    moderator_id,
+    subject_user_id,
+    report_id,
+    action_type_id,
+    details
+  ) VALUES (
+    p_moderator_id,
+    p_target_user_id,
+    NULL,
+    v_action_type_id,
+    jsonb_build_object('ban_id', v_ban_id, 'ends_at', p_ends_at)
+  );
   DELETE FROM follows f
   WHERE f.follower_id = p_target_user_id OR f.following_id = p_target_user_id;
 END;

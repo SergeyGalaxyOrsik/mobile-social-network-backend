@@ -1,4 +1,3 @@
--- Phase 11: saved posts, drafts (out of feed), deduped content views, custom user tags (not hashtags)
 
 CREATE TABLE IF NOT EXISTS saved_posts (
   user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
@@ -35,7 +34,7 @@ CREATE TABLE IF NOT EXISTS draft_post_media (
 
 CREATE INDEX IF NOT EXISTS idx_draft_post_media_draft_id ON draft_post_media (draft_id);
 
--- One row per authenticated viewer per post; anonymous views are not stored here (see API docs / future aggregate).
+
 CREATE TABLE IF NOT EXISTS content_views (
   user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
   post_id UUID NOT NULL REFERENCES posts (post_id) ON DELETE CASCADE,

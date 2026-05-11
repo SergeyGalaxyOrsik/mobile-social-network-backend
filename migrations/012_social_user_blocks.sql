@@ -1,7 +1,3 @@
--- Global social blocks (DATABASE.md §1.2): `blocks` + trigger to prune `follows`.
--- Extended in `013_blocks_consolidation_and_polymorphic_reports.sql`: friends / friend_requests cleanup,
--- `social_users_block_each_other` reads `blocks` only; legacy `direct_user_blocks` is dropped there.
-
 CREATE TABLE IF NOT EXISTS blocks (
   blocker_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
   blocked_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

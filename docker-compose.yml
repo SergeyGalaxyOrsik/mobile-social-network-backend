@@ -15,7 +15,7 @@ services:
     ports:
       - "5432:5432"
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,7 +34,7 @@ services:
     volumes:
       - ./migrations:/migrations:ro
       - ./scripts/docker-migrate.sh:/docker-migrate.sh:ro
-    entrypoint: [ "/bin/sh", "/docker-migrate.sh" ]
+    entrypoint: ["/bin/sh", "/docker-migrate.sh"]
     restart: "no"
 
   minio:
@@ -75,6 +75,7 @@ services:
       S3_BUCKET: ${S3_BUCKET:-tomo-media}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-http://127.0.0.1:9000/tomo-media}
       CHOKIDAR_USEPOLLING: "true"
+      PUSH_NOTIFICATIONS_ENABLED: ${PUSH_NOTIFICATIONS_ENABLED:-true}
       # Path inside container: workdir is /app and the repo is bind-mounted at /app, so e.g. /app/your-adminsdk.json
       # or the same relative path as on the host (./file.json → /app/file.json).
       FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON}

@@ -1,5 +1,3 @@
--- FCM device tokens for push notifications (one physical token maps to one row; reassigned on login)
-
 CREATE TABLE IF NOT EXISTS user_push_tokens (
   fcm_token TEXT PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

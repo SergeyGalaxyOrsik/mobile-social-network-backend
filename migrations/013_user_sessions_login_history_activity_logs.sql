@@ -1,6 +1,3 @@
--- Фаза 9: сессии (opaque refresh), история входов, журнал активности (DATABASE.md §1.8)
--- Нормализация: отдельные таблицы по доменам; JSONB только для полуструктурированных payload.
-
 CREATE TABLE IF NOT EXISTS user_sessions (
   session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

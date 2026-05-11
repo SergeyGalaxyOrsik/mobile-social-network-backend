@@ -1,5 +1,3 @@
--- In-app notifications + push outbox (DATABASE.md §1.6), 3NF: types normalized, payload JSONB for variable metadata
-
 CREATE TABLE IF NOT EXISTS notification_types (
   notification_type_id SMALLSERIAL PRIMARY KEY,
   type_code VARCHAR(64) NOT NULL,

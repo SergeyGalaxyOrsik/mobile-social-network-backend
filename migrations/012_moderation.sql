@@ -167,6 +167,10 @@ CREATE TABLE IF NOT EXISTS bans (
 
 CREATE INDEX IF NOT EXISTS idx_bans_user_created ON bans (user_id, created_at DESC);
 
+-- Later migrations replace this with a PROCEDURE of the same signature; DROP ROUTINE
+-- allows `docker compose run migrate` to re-apply files in order without "cannot change routine kind".
+DROP ROUTINE IF EXISTS ban_user(UUID, UUID, TEXT, TIMESTAMPTZ);
+
 CREATE OR REPLACE FUNCTION ban_user(
   p_subject_user_id UUID,
   p_issuer_user_id UUID,

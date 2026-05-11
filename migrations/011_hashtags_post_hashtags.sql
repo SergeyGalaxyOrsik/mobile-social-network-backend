@@ -1,5 +1,3 @@
--- Хэштеги и связь постов (DATABASE.md §1.3): нормализованное имя (lowercase ASCII) для уникальности без citext
-
 CREATE TABLE IF NOT EXISTS hashtags (
   hashtag_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(191) NOT NULL,
@@ -18,5 +16,4 @@ CREATE TABLE IF NOT EXISTS post_hashtags (
   PRIMARY KEY (post_id, hashtag_id)
 );
 
--- Поиск постов по тегу: фильтр по hashtag_id с джойном к posts
 CREATE INDEX IF NOT EXISTS idx_post_hashtags_hashtag_id ON post_hashtags (hashtag_id);
